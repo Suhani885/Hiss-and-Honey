@@ -6,8 +6,6 @@ A one-page launch site for a single recorded straight to tape.
 
 ## Run it
 
-Needs Node 24 (`nvm install && nvm use` picks it up from `.nvmrc`).
-
 ```bash
 npm install
 npm run dev      # http://localhost:4321
