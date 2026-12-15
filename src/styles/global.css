@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+@theme {
+  --color-mustard: #e9b33b;
+  --color-mustard-soft: #f0c35e;
+  --color-mustard-deep: #c99428;
+  --color-cocoa: #3a2312;
+  --color-cocoa-deep: #2a190d;
+  --color-cream: #f3e6cc;
+  --color-rust: #d6471b;
+  --font-display: "Rubik Mono One", system-ui, sans-serif;
+  --font-sans: "Rubik", system-ui, sans-serif;
+  --font-serif: "Fraunces", Georgia, serif;
+
+  --animate-spin-slow: spin 6s linear infinite;
+  --animate-vu: vu 0.9s ease-in-out infinite alternate;
+  --animate-rise: rise 0.8s cubic-bezier(.2, .7, .2, 1) both;
+
+  @keyframes vu { from { transform: scaleY(.2); } to { transform: scaleY(1); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+}
+
+/* Reels speed up while "playing" (toggled on the cover in JS). */
+.playing .reel { animation-duration: 1.2s; }
+.vu-bar { transform-origin: bottom; animation-play-state: paused; }
+.playing .vu-bar { animation-play-state: running; }
+
+/* Film grain over the whole page; an SVG noise tile, no image request. */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: .13; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Tape-loading intro: shown once per visit, switched on by an inline script in <head>. */
+#intro { display: none; }
+.intro #intro { display: grid; }
+.intro body { overflow: hidden; }
+.intro .animate-rise { animation-play-state: paused; }
+
+/* Scroll reveal with the native scroll timeline; browsers without it just show the content. */
+@supports (animation-timeline: view()) {
+  .reveal { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% cover 30%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

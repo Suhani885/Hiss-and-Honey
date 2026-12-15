@@ -1,0 +1,747 @@
+---
+import '../styles/global.css';
+import Roll from '../components/Roll.astro';
+
+// Release content: edit everything here.
+const release = {
+  title: 'Hiss & Honey',
+  artist: 'Mira & the Static',
+  kind: 'Single',
+  length: '4:05',
+  date: '2027-02-14T00:00:00+05:30',
+  dateLabel: '14 February 2027',
+  tagline: 'A love song recorded straight to tape. We kept the hiss.',
+  youtubeId: '', // paste a YouTube video ID to enable the visualiser
+  previewSrc: '', // path to a 30-second clip, e.g. /audio/preview.mp3; silent demo until set
+};
+
+const credits = [
+  ['Written by', 'Mira Kapoor', 'Wrote the chorus on a night bus and sang it to herself all the way home.'],
+  ['Produced by', 'Dev Arora', 'Borrowed the four-track, then refused to give it back.'],
+  ['Mastered by', 'Ravi Nair', 'Made it loud enough for car speakers and soft enough for headphones.'],
+  ['Cover art', 'Juhi Das', 'Painted the sun first and built the song’s world around it.'],
+];
+
+// Lyric lines, timed to the 30-second preview (seconds).
+const lyrics = [
+  { t: 0, line: 'Turn it over, side B,' },
+  { t: 6, line: 'the hiss sounds just like the sea,' },
+  { t: 12, line: 'and every time the tape runs out' },
+  { t: 18, line: 'you rewind it back to me.' },
+  { t: 24, line: 'Hiss and honey, honey and hiss.' },
+];
+
+const facts = [
+  ['Recorded', 'One take, to cassette'],
+  ['Tempo', '84 BPM, slow-dance speed'],
+  ['Runtime', '4 minutes 5 seconds'],
+  ['Best heard', 'Late, loud, with someone'],
+];
+
+const links = [
+  { name: 'Spotify', href: '#' },
+  { name: 'Apple Music', href: '#' },
+  { name: 'YouTube Music', href: '#' },
+  { name: 'Bandcamp', href: '#' },
+  { name: 'Instagram', href: '#' },
+];
+
+const ribbon = [release.title, `Out ${release.dateLabel}`, 'Recorded to tape'];
+
+// Fixed waveform shape so the page renders the same every time.
+// Visualiser poster: rain on the window and city lights behind it (fixed so it renders the same every time).
+const rain = Array.from({ length: 80 }, (_, i) => ({ x: (i * 97) % 1600, y: (i * 53) % 680, l: 30 + ((i * 31) % 70) }));
+const drops = Array.from({ length: 45 }, (_, i) => ({ x: (i * 131) % 1600, y: (i * 71) % 660, r: 3 + ((i * 7) % 6) }));
+const lights = Array.from({ length: 14 }, (_, i) => ({ x: 80 + ((i * 113) % 1440), y: 260 + ((i * 67) % 320), r: 26 + ((i * 17) % 40), c: ['#e9b33b', '#d6471b', '#f3e6cc'][i % 3] }));
+
+const bars = Array.from({ length: 72 }, (_, i) => 0.22 + 0.78 * Math.abs(Math.sin(i * 0.45) * Math.cos(i * 0.13)));
+
+const container = 'mx-auto max-w-6xl px-5 sm:px-8';
+const h2 = 'mask-title font-display text-3xl sm:text-5xl leading-[1.05]';
+const kicker = 'text-xs sm:text-sm font-bold uppercase tracking-[.2em]';
+---
+
+<!doctype html>
+<html lang="en-IN" class="scroll-smooth">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{release.title} by {release.artist}</title>
+    <meta name="description" content={release.tagline} />
+    <meta property="og:title" content={`${release.title} by ${release.artist}`} />
+    <meta property="og:description" content={release.tagline} />
+    <meta name="theme-color" content="#e9b33b" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@1,9..144,300..600&family=Rubik+Mono+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet" />
+    <script is:inline>
+      // Show the tape-loading intro once per visit. The timeout is a failsafe so the page never stays covered.
+      try {
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !sessionStorage.getItem('hh-intro')) {
+          document.documentElement.classList.add('intro');
+          setTimeout(() => document.documentElement.classList.remove('intro'), 5000);
+        }
+      } catch {}
+    </script>
+  </head>
+
+  <body class="bg-mustard text-cocoa font-sans antialiased selection:bg-rust selection:text-cream">
+    <!-- 1. Tape-loading intro -->
+    <div id="intro" class="fixed inset-0 z-50 place-items-center bg-cocoa text-mustard cursor-pointer" aria-hidden="true">
+      <div class="grid justify-items-center gap-6">
+        <div class="intro-tape relative w-56 h-36 rounded-2xl bg-cream">
+          <div class="absolute inset-x-4 top-4 h-7 rounded bg-rust"></div>
+          <div class="absolute inset-x-0 bottom-6 flex justify-center gap-12">
+            <span class="intro-reel block size-14 rounded-full border-[10px] border-dashed border-cocoa bg-mustard"></span>
+            <span class="intro-reel block size-14 rounded-full border-[10px] border-dashed border-cocoa bg-mustard"></span>
+          </div>
+        </div>
+        <p class="intro-count font-display text-5xl tabular-nums">0</p>
+        <p class="text-sm text-cream/70">Rewinding the tape… tap to skip</p>
+      </div>
+    </div>
+
+    <a href="#listen" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-cocoa focus:text-cream focus:px-4 focus:py-2 focus:rounded-lg">Skip to the music</a>
+
+    <header class={`${container} py-5 flex items-center justify-between`}>
+      <a href="#" class="flex items-center min-h-11 gap-2 sm:gap-2.5 font-display text-sm min-[360px]:text-base sm:text-lg whitespace-nowrap"><img src="/favicon.svg" alt="" width="36" height="36" class="size-8 sm:size-9" />{release.title}</a>
+      <nav class="flex items-center gap-1 sm:gap-6 text-sm font-medium" aria-label="Sections">
+        <a href="#listen" class="hidden sm:inline-flex items-center min-h-11 hover:text-rust">Listen</a>
+        <a href="#credits" class="hidden sm:inline-flex items-center min-h-11 hover:text-rust">Credits</a>
+        <a href="#links" class="hidden sm:inline-flex items-center min-h-11 hover:text-rust">Stream</a>
+        <button id="share" type="button" class="min-h-11 px-3 sm:px-4 whitespace-nowrap rounded-full ring-2 ring-cocoa/30 hover:ring-cocoa focus-visible:outline-3 focus-visible:outline-rust">Pass it on</button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- Hero: 5. cover with sliding tape -->
+      <section class={`${container} pt-4 pb-20 grid gap-12 md:grid-cols-2 md:items-center`}>
+        <div class="animate-rise pt-[22%] md:pt-[18%]">
+          <button id="tape" type="button" aria-pressed="false" aria-label="Press play on the cover"
+            class="group relative block w-full max-w-md mx-auto focus-visible:outline-4 focus-visible:outline-offset-8 focus-visible:outline-rust rounded-3xl">
+            <div class="tape absolute inset-x-[5%] top-[8%] aspect-[16/10]" aria-hidden="true">
+              <svg viewBox="0 0 320 200" class="w-full drop-shadow-xl">
+                <rect width="320" height="200" rx="16" fill="#f3e6cc" />
+                <rect x="20" y="18" width="280" height="50" rx="4" fill="#d6471b" />
+                <text x="160" y="51" text-anchor="middle" fill="#f3e6cc" font-family="Rubik Mono One" font-size="22">SIDE A · 4:05</text>
+                <rect x="70" y="88" width="180" height="72" rx="36" fill="#3a2312" />
+                <rect x="128" y="108" width="64" height="32" rx="3" fill="#5a3a22" />
+                {[110, 210].map((cx) => (
+                  <g class="reel animate-spin-slow" style={`transform-origin:${cx}px 124px`}>
+                    <circle cx={cx} cy="124" r="24" fill="#e9b33b" />
+                    <circle cx={cx} cy="124" r="9" fill="#3a2312" />
+                    {[0, 60, 120].map((a) => <rect x={cx - 2} y="102" width="4" height="12" fill="#3a2312" transform={`rotate(${a} ${cx} 124)`} />)}
+                  </g>
+                ))}
+                <path d="M70 186 L90 170 H230 L250 186 Z" fill="#c99428" />
+                <text x="24" y="190" fill="#3a2312" font-family="Rubik" font-weight="700" font-size="11">A</text>
+              </svg>
+            </div>
+
+            <!-- Cover art, drawn in SVG -->
+            <svg viewBox="0 0 400 400" class="relative w-full rounded-3xl shadow-[0_28px_0_-10px_var(--color-mustard-deep)] transition-transform duration-500 group-hover:-rotate-1" aria-hidden="true">
+              <defs>
+                <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#f06a35" /><stop offset="1" stop-color="#d6471b" /></radialGradient>
+                <filter id="cover-grain"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" /><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .35 0" /><feComposite in2="SourceGraphic" operator="in" /></filter>
+              </defs>
+              <rect width="400" height="400" rx="24" fill="#3a2312" />
+              <circle cx="290" cy="118" r="96" fill="url(#sun)" />
+              {[0, 1, 2, 3, 4].map((i) => <rect x="0" y={232 + i * 16} width="400" height={8 - i} fill="#e9b33b" opacity={0.9 - i * 0.15} />)}
+              <circle cx="110" cy="300" r="62" fill="none" stroke="#f3e6cc" stroke-width="14" />
+              <circle cx="110" cy="300" r="20" fill="#e9b33b" />
+              <path d="M172 300 C 240 300, 250 190, 330 200" fill="none" stroke="#f3e6cc" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round" />
+              <text x="372" y="384" text-anchor="end" fill="#f3e6cc" opacity=".7" font-family="Rubik" font-weight="500" font-size="12">MIRA &amp; THE STATIC</text>
+              <rect width="400" height="400" rx="24" filter="url(#cover-grain)" />
+            </svg>
+            <svg viewBox="0 0 200 200" class="badge absolute right-0 sm:-right-3 -bottom-8 w-24 sm:w-32" aria-hidden="true">
+              <circle cx="100" cy="100" r="98" fill="#e9b33b" />
+              <path id="badge-c" d="M100 100 m -70 0 a 70 70 0 1 1 140 0 a 70 70 0 1 1 -140 0" fill="none" />
+              <text font-family="Rubik Mono One" font-size="15" fill="#3a2312"><textPath href="#badge-c" textLength="432" lengthAdjust="spacing">OUT 14 FEBRUARY 2027 ● HISS INCLUDED ●</textPath></text>
+              <circle cx="100" cy="100" r="22" fill="#d6471b" />
+            </svg>
+          </button>
+          <p id="tape-hint" class="mt-6 text-center text-sm font-medium opacity-80" aria-live="polite">Tap the cover to press play</p>
+        </div>
+
+        <div class="animate-rise [animation-delay:120ms]">
+          <h1 class="font-display text-6xl sm:text-7xl lg:text-8xl leading-[.95]">Hiss<br /><span class="text-rust">&amp;</span> Honey</h1>
+          <p class="mt-4 text-lg font-bold">{release.artist}</p>
+          <p class="mt-5 max-w-md font-serif italic text-2xl sm:text-3xl leading-snug">{release.tagline}</p>
+
+          <p class="mt-8 text-sm font-medium opacity-80" id="countdown-label">Until the tape rolls</p>
+          <div id="countdown" data-date={release.date} class="mt-2 grid grid-cols-4 gap-2 sm:gap-3 max-w-md" role="timer" aria-labelledby="countdown-label">
+            {['days', 'hours', 'mins', 'secs'].map((u) => (
+              <div class="rounded-xl bg-mustard-soft px-2 py-3 text-center">
+                <strong data-unit={u} class="block font-display text-2xl sm:text-3xl tabular-nums">--</strong>
+                <small class="text-xs opacity-75">{u}</small>
+              </div>
+            ))}
+          </div>
+          <p id="out-now" hidden class="mt-8 inline-block rounded-full bg-cocoa text-mustard font-display px-5 py-3">Out now. Press play.</p>
+
+          <div class="mt-8 flex flex-wrap gap-3">
+            <a href="#listen" class="roll inline-flex items-center min-h-12 rounded-full bg-rust text-cream font-bold px-6 hover:bg-cocoa transition-colors focus-visible:outline-3 focus-visible:outline-cocoa">
+              <Roll><span class="inline-flex items-center gap-2"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2l11 6-11 6z" fill="currentColor" /></svg>Hear a preview</span></Roll>
+            </a>
+            <a href={links[0].href} class="presave roll inline-flex items-center min-h-12 rounded-full ring-2 ring-cocoa px-6 font-bold hover:bg-cocoa hover:text-mustard transition-colors focus-visible:outline-3 focus-visible:outline-rust"><Roll><span class="inline-flex items-center gap-2"><svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true"><path class="pre-heart" d="M16 12 C 18 12, 20 14, 20 16 C 20 18, 18 20, 16 20 C 14 20, 12 18, 12 16 C 12 14, 14 12, 16 12 Z" fill="#d6471b" /></svg>Pre-save the single</span></Roll></a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Words on the tape ribbon -->
+      <div class="ribbon-wrap -mt-8 sm:-mt-16 overflow-hidden" aria-hidden="true">
+        <svg viewBox="0 0 1000 300" class="w-full">
+          <path id="tape-path" d="M-50 220 C 150 40, 300 300, 500 150 S 850 20, 1050 160" fill="none" stroke="#3a2312" stroke-width="46" stroke-linecap="round" />
+          <text font-family="Rubik Mono One" font-size="22" fill="#e9b33b" dy="8">
+            <textPath class="ribbon-text" href="#tape-path" startOffset="0%">{`${ribbon.join(' ● ').toUpperCase()} ● `.repeat(2)}</textPath>
+          </text>
+        </svg>
+      </div>
+
+      <!-- Listen: 7. waveform preview + visualiser -->
+      <section id="listen" class="wipe bg-cocoa text-cream scroll-mt-4">
+        <div class={`${container} py-20 sm:py-28`}>
+          <div class="reveal grid gap-6 md:grid-cols-[1fr_auto] md:items-end">
+            <div>
+              <p class={`${kicker} text-mustard`}>Side A · Preview</p>
+              <h2 class={`${h2} mt-3 text-mustard`}>Hear the first<br />thirty seconds</h2>
+            </div>
+            <p class="max-w-xs font-serif italic text-xl text-cream/80">Headphones on. Hiss included, free of charge.</p>
+          </div>
+
+          <div id="wave-player" data-src={release.previewSrc} class="reveal mt-10 flex items-center gap-3 sm:gap-6 rounded-3xl bg-cocoa-deep p-3 sm:p-6">
+            <button id="wave-play" type="button" class="shrink-0 grid place-items-center size-16 sm:size-20 rounded-full bg-rust text-cream focus-visible:outline-3 focus-visible:outline-mustard" aria-label="Play the preview">
+              <span><svg width="22" height="22" viewBox="0 0 16 16" aria-hidden="true"><path id="wave-icon" d="M4 2l10 6-10 6z" fill="currentColor" /></svg></span>
+            </button>
+            <div id="wave" class="relative flex-1 min-w-0 flex items-center gap-[2px] sm:gap-[3px] h-20 max-sm:[&>.bar:nth-child(even)]:hidden cursor-pointer touch-none" role="slider" tabindex="0" aria-label="Preview position" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0" aria-valuetext="0 seconds">
+              {bars.map((h) => <span class="bar flex-1 rounded-full bg-cream/30 origin-center" style={`height:${(h * 100).toFixed(1)}%`} />)}
+            </div>
+            <span id="wave-time" class="shrink-0 w-11 text-sm tabular-nums text-cream/80">0:00</span>
+          </div>
+          {!release.previewSrc && <p class="mt-3 text-sm text-cream/60">The full song is out {release.dateLabel}.</p>}
+
+          <div class="mt-14 grid gap-14 md:grid-cols-2 md:items-center">
+          <div class="reveal" aria-label="Lyrics for the preview">
+            {lyrics.map((l) => <p class="lyric font-serif italic text-2xl sm:text-3xl lg:text-4xl leading-snug text-cream/30 transition-colors duration-500" data-t={l.t}>{l.line}</p>)}
+            <p class="mt-4 text-xs text-cream/50">Lyrics light up as the preview plays.</p>
+          </div>
+
+          <div class="reveal grid gap-6">
+            <div>
+              <p class={`${kicker} text-mustard`}>The visualiser</p>
+              <h3 class="mt-3 font-display text-2xl sm:text-3xl text-mustard">Reels, rain and<br />one long take</h3>
+              <p class="mt-4 max-w-sm text-cream/80 leading-relaxed">Four minutes of a tape deck in a rainy window, filmed without a single cut. Press play and let it run.</p>
+            </div>
+            <div id="player" data-yt={release.youtubeId} class="relative aspect-video overflow-hidden rounded-3xl bg-cocoa-deep">
+              <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 size-full" aria-hidden="true">
+                <defs>
+                  <linearGradient id="vz-night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1009" /><stop offset="1" stop-color="#4a2c17" /></linearGradient>
+                  <radialGradient id="vz-lamp"><stop offset="0" stop-color="#e9b33b" stop-opacity=".45" /><stop offset="1" stop-color="#e9b33b" stop-opacity="0" /></radialGradient>
+                  <linearGradient id="vz-shade" x1="0" y1="0" x2="0" y2="1"><stop offset=".45" stop-color="#2a190d" stop-opacity="0" /><stop offset="1" stop-color="#2a190d" stop-opacity=".9" /></linearGradient>
+                  <filter id="vz-blur"><feGaussianBlur stdDeviation="16" /></filter>
+                </defs>
+                <rect width="1600" height="900" fill="url(#vz-night)" />
+                <g filter="url(#vz-blur)" opacity=".5">{lights.map((b) => <circle cx={b.x} cy={b.y} r={b.r} fill={b.c} />)}</g>
+                <g stroke="#f3e6cc" stroke-opacity=".2" stroke-width="2" stroke-linecap="round">{rain.map((d) => <line x1={d.x} y1={d.y} x2={d.x - 10} y2={d.y + d.l} />)}</g>
+                <g fill="#f3e6cc" fill-opacity=".3">{drops.map((d) => <circle cx={d.x} cy={d.y} r={d.r} />)}</g>
+                <rect x="785" y="0" width="30" height="690" fill="#3a2312" />
+                <rect x="0" y="360" width="1600" height="24" fill="#3a2312" />
+                <rect width="1600" height="900" fill="none" stroke="#3a2312" stroke-width="70" />
+                <circle cx="330" cy="640" r="320" fill="url(#vz-lamp)" />
+                <rect x="0" y="690" width="1600" height="210" fill="#3a2312" />
+                <rect x="0" y="680" width="1600" height="18" fill="#5a3a22" />
+                <g transform="translate(300 600)">
+                  <rect width="70" height="84" rx="10" fill="#d6471b" />
+                  <path d="M70 18 q34 0 34 24 t-34 24" fill="none" stroke="#d6471b" stroke-width="10" />
+                </g>
+                <g transform="translate(960 520)">
+                  <rect width="440" height="168" rx="14" fill="#2a190d" stroke="#5a3a22" stroke-width="4" />
+                  <rect x="36" y="28" width="230" height="100" rx="10" fill="#1c1009" />
+                  <rect x="36" y="28" width="230" height="16" rx="4" fill="#d6471b" />
+                  {[96, 206].map((cx) => (
+                    <g class="animate-spin-slow" style={`transform-origin:${cx}px 86px`}>
+                      <circle cx={cx} cy="86" r="30" fill="#e9b33b" />
+                      <circle cx={cx} cy="86" r="10" fill="#2a190d" />
+                      {[0, 60, 120].map((a) => <rect x={cx - 2} y="60" width="4" height="12" fill="#2a190d" transform={`rotate(${a} ${cx} 86)`} />)}
+                    </g>
+                  ))}
+                  {[0, 1, 2, 3].map((i) => <rect x={292 + i * 34} y="36" width="26" height="22" rx="3" fill="#5a3a22" />)}
+                  <rect x="292" y="80" width="128" height="34" rx="6" fill="#e9b33b" fill-opacity=".8" />
+                  <path d="M300 108 L356 88" stroke="#2a190d" stroke-width="3" stroke-linecap="round" />
+                  <circle cx="404" cy="140" r="7" fill="#d6471b" />
+                </g>
+                <rect width="1600" height="900" fill="url(#vz-shade)" />
+              </svg>
+              <button id="play-video" type="button" class="absolute inset-0 grid place-items-center group focus-visible:outline-4 focus-visible:outline-mustard">
+                <span class="grid place-items-center size-20 rounded-full bg-rust text-cream transition-transform group-hover:scale-110">
+                  <svg width="26" height="26" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l10 6-10 6z" fill="currentColor" /></svg>
+                </span>
+                <span class="absolute bottom-5 inset-x-0 text-center text-sm text-cream/80">
+                  {release.youtubeId ? 'Play the visualiser (loads YouTube)' : `The visualiser premieres ${release.dateLabel}`}
+                </span>
+              </button>
+            </div>
+          </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Liner notes -->
+      <section class="bg-cream">
+        <div class={`${container} py-20 sm:py-28 grid gap-12 md:grid-cols-[1.3fr_1fr] md:items-center`}>
+          <blockquote class="reveal">
+            <p class="font-serif italic text-3xl sm:text-5xl leading-[1.15]">“We tried a clean version. It sounded like somebody else’s song.”</p>
+            <footer class="mt-6 text-sm font-bold uppercase tracking-[.2em]">Mira Kapoor, on keeping the hiss</footer>
+          </blockquote>
+          <div class="reveal grid justify-items-center gap-4" style="perspective:1200px">
+            <div id="case" class="relative w-full max-w-xs aspect-square cursor-pointer" style="transform-style:preserve-3d">
+              <div class="absolute inset-0 rounded-3xl bg-cocoa overflow-hidden shadow-xl" style="backface-visibility:hidden" aria-hidden="true">
+                <div class="absolute -right-10 -top-10 size-44 rounded-full bg-rust"></div>
+                <p class="absolute left-5 top-5 font-display text-cream text-xl leading-tight">Hiss &amp;<br />Honey</p>
+                <p class="absolute left-5 bottom-4 text-[10px] font-bold tracking-[.2em] text-cream/60">SIDE A · 4:05</p>
+              </div>
+              <div class="absolute inset-0 rounded-3xl bg-mustard p-6 grid content-between shadow-xl" style="backface-visibility:hidden;transform:rotateY(180deg)">
+                <p class="font-display text-rust">Hiss &amp; Honey</p>
+                <dl class="grid grid-cols-2 gap-3">
+                  {facts.map(([k, v]) => (
+                    <div>
+                      <dt class="text-xs font-bold uppercase tracking-[.12em] opacity-70">{k}</dt>
+                      <dd class="mt-1 text-sm font-medium leading-snug">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div class="flex items-end gap-[2px] h-8" aria-hidden="true">{Array.from({ length: 34 }, (_, i) => <span class="bg-cocoa h-full" style={`width:${1 + (i * 7) % 3}px`} />)}</div>
+              </div>
+            </div>
+            <button id="case-flip" type="button" aria-pressed="false" class="min-h-11 px-5 rounded-full ring-2 ring-cocoa/30 hover:ring-cocoa text-sm font-medium focus-visible:outline-3 focus-visible:outline-rust">Turn the case over</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Credits: 10. scroll-stack -->
+      <section id="credits" class="wipe bg-cocoa text-cream">
+        <div class={`${container} pt-20 sm:pt-28 pb-[30vh]`}>
+          <div class="reveal">
+            <p class={`${kicker} text-mustard`}>Credits</p>
+            <h2 class={`${h2} mt-3 text-mustard`}>The hands<br />on the tape</h2>
+          </div>
+          <div class="mt-12 space-y-6">
+            {credits.map(([role, name, line], i) => (
+              <article class="stack-card sticky rounded-3xl shadow-[0_-10px_30px_rgba(0,0,0,.35)] bg-cocoa-deep border-2 border-dashed border-mustard/35 p-7 sm:p-10 origin-top" style={`top:${88 + i * 16}px`}>
+                <div class="flex items-baseline justify-between gap-4">
+                  <p class="text-sm text-cream/70">{role}</p>
+                  <p class="text-xs text-cream/50 tabular-nums">{String(i + 1).padStart(2, '0')} / {String(credits.length).padStart(2, '0')}</p>
+                </div>
+                <p class="mt-3 font-display text-3xl sm:text-5xl text-mustard">{name}</p>
+                <p class="mt-4 max-w-xl font-serif italic text-lg sm:text-xl text-cream/85">{line}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <!-- Artist -->
+      <section id="artist" class={`${container} py-20 sm:py-28 grid gap-10 md:grid-cols-2 md:items-center`}>
+        <div class="reveal">
+          <p class={kicker}>The band</p>
+          <h2 class={`${h2} mt-3`}>Who’s behind<br />the <span class="text-rust">static</span></h2>
+          <figure class="mt-10 w-60 sm:w-72 -rotate-3 bg-cream p-3 pb-4 shadow-xl">
+            <svg viewBox="0 0 300 300" class="w-full" role="img" aria-label="Illustration of a kitchen table at night with a tape recorder and a glowing phone">
+              <rect width="300" height="300" fill="#2a190d" />
+              <circle cx="120" cy="170" r="150" fill="#e9b33b" fill-opacity=".12" />
+              <rect x="36" y="30" width="140" height="130" rx="6" fill="#1c1009" stroke="#5a3a22" stroke-width="8" />
+              <path d="M106 30 V160 M36 95 H176" stroke="#5a3a22" stroke-width="6" />
+              <circle cx="146" cy="60" r="14" fill="#f3e6cc" />
+              {[[52, 48], [70, 120], [130, 130], [88, 52], [160, 112]].map(([x, y]) => <circle cx={x} cy={y} r="1.6" fill="#f3e6cc" />)}
+              <path d="M222 70 h40 v12 h-40 z M232 82 v40" stroke="#5a3a22" stroke-width="5" fill="none" />
+              <path d="M210 70 L274 70 L262 40 L222 40 Z" fill="#d6471b" />
+              <rect x="0" y="214" width="300" height="86" fill="#5a3a22" />
+              <rect x="0" y="210" width="300" height="8" fill="#3a2312" />
+              <path d="M40 212 q0 -38 30 -38 q30 0 30 38 z" fill="#3a2312" />
+              <rect x="64" y="164" width="12" height="12" rx="3" fill="#3a2312" />
+              <g transform="translate(150 172)">
+                <rect width="110" height="44" rx="6" fill="#d6471b" />
+                <rect x="12" y="10" width="58" height="24" rx="4" fill="#2a190d" />
+                <circle cx="28" cy="22" r="7" fill="#e9b33b" /><circle cx="54" cy="22" r="7" fill="#e9b33b" />
+                <circle cx="92" cy="22" r="5" fill="#f3e6cc" />
+              </g>
+              <g transform="rotate(-12 120 250)">
+                <rect x="98" y="232" width="34" height="56" rx="6" fill="#1c1009" />
+                <rect x="102" y="237" width="26" height="44" rx="3" fill="#f3e6cc" />
+                <circle cx="115" cy="250" r="3" fill="#d6471b" />
+                <path d="M106 266 h4 M111 262 v8 M116 260 v12 M121 263 v6" stroke="#3a2312" stroke-width="2" stroke-linecap="round" />
+              </g>
+            </svg>
+            <figcaption class="mt-3 font-serif italic text-xl text-center">Kitchen, 2 a.m.</figcaption>
+          </figure>
+        </div>
+        <div class="reveal space-y-5 text-lg leading-relaxed">
+          <p><strong>{release.artist}</strong> make slow songs for fast lives. Mira writes in kitchens, on night buses and in voice notes she forgets to delete. Dev turns them into something you can sway to.</p>
+          <p class="font-serif italic text-2xl leading-snug">They record to tape because tape remembers everything, including the mistakes worth keeping.</p>
+        <div id="sign" class="!mt-10 rounded-3xl bg-cream p-6 sm:p-8">
+          <p class="font-serif italic text-2xl leading-snug">Thank you for listening with the noise left in. See you on side B.</p>
+          <div class="mt-4 flex items-center gap-2">
+            <div class="relative">
+              <p class="font-serif italic text-4xl sm:text-5xl text-rust">Mira</p>
+              <svg viewBox="0 0 200 30" class="absolute -bottom-4 left-0 w-44" aria-hidden="true"><path class="ink" d="M4 18 C 40 8, 70 26, 110 14 S 170 6, 196 16" fill="none" stroke="#d6471b" stroke-width="3" stroke-linecap="round" /></svg>
+            </div>
+            <svg viewBox="0 0 60 56" class="w-12 ml-4" aria-hidden="true"><path class="ink" d="M30 50 C 8 34, 2 20, 10 10 C 18 2, 28 6, 30 16 C 32 6, 44 2, 50 10 C 58 22, 48 36, 30 50" fill="none" stroke="#3a2312" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </div>
+        </div>
+        </div>
+      </section>
+
+      <!-- Links -->
+      <section id="links" class={`${container} pb-20 sm:pb-28`}>
+        <div class="reveal">
+          <p class={kicker}>Stream · Save · Follow</p>
+          <h2 class={`${h2} mt-3`}>Find it everywhere</h2>
+        </div>
+        <div class="reveal mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {links.map((l) => (
+            <a href={l.href} target="_blank" rel="noopener"
+              class="roll flex items-center min-h-16 rounded-2xl bg-cocoa text-cream px-5 font-medium hover:bg-rust transition-colors focus-visible:outline-3 focus-visible:outline-rust">
+              <Roll>{l.name} <span aria-hidden="true">↗</span></Roll>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <!-- Final CTA -->
+      <section class="vu-wall relative overflow-hidden bg-rust text-cream">
+        <div class="absolute inset-0 flex items-end gap-[3px] px-2" aria-hidden="true">
+          {Array.from({ length: 48 }, () => <span class="vu block flex-1 h-full rounded-t-sm bg-cream/15 origin-bottom scale-y-[.25]" />)}
+        </div>
+        <div class={`${container} relative py-24 sm:py-32 text-center reveal`}>
+          <p class={`${kicker} text-cream/80`}>{release.dateLabel}</p>
+          <h2 class="mask-title mt-4 font-display text-4xl sm:text-6xl lg:text-7xl leading-[1.02]">Rewind.<br />Repeat.<br />Fall again.</h2>
+          <p class="mt-6 mx-auto max-w-md font-serif italic text-2xl">Save it now and it’ll be waiting in your library on release day.</p>
+          <div class="mt-10 flex flex-wrap justify-center gap-3">
+            <a href={links[0].href} class="presave roll inline-flex items-center min-h-12 rounded-full bg-cream text-cocoa font-bold px-7 hover:bg-mustard transition-colors focus-visible:outline-3 focus-visible:outline-cocoa"><Roll><span class="inline-flex items-center gap-2"><svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true"><path class="pre-heart" d="M16 12 C 18 12, 20 14, 20 16 C 20 18, 18 20, 16 20 C 14 20, 12 18, 12 16 C 12 14, 14 12, 16 12 Z" fill="#d6471b" /></svg>Pre-save the single</span></Roll></a>
+            <button id="share-2" type="button" class="roll inline-flex items-center min-h-12 rounded-full ring-2 ring-cream px-7 font-bold hover:bg-cream hover:text-cocoa transition-colors focus-visible:outline-3 focus-visible:outline-cocoa"><Roll>Send it to someone</Roll></button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bg-cream text-cocoa pb-24 md:pb-0">
+      <div class={`${container} pt-16 sm:pt-20`}>
+        <div class="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-[1.5fr_1fr_1fr]">
+          <div class="col-span-2 md:col-span-1">
+            <img src="/favicon.svg" alt="" width="64" height="64" class="size-14 sm:size-16 mb-5 rounded-[14px] ring-2 ring-cocoa/10" />
+            <p class="font-display text-4xl sm:text-5xl leading-[.95] text-cocoa">Hiss<br /><span class="text-rust">&amp;</span> Honey</p>
+            <p class="mt-4 max-w-xs font-serif italic text-xl text-cocoa/80">Recorded with love and a little noise. Out {release.dateLabel}.</p>
+            <button id="rewind" type="button" class="mt-8 select-none touch-none flex items-center gap-3 rounded-full bg-mustard text-cocoa pl-3 pr-6 min-h-12 font-bold focus-visible:outline-3 focus-visible:outline-rust">
+              <span class="flex gap-1" aria-hidden="true"><span class="rw-reel block size-6 rounded-full border-[5px] border-dashed border-cocoa"></span><span class="rw-reel block size-6 rounded-full border-[5px] border-dashed border-cocoa"></span></span>
+              Hold to rewind
+            </button>
+          </div>
+          <nav aria-label="On this page">
+            <p class={`${kicker} text-rust`}>On this page</p>
+            <ul class="mt-3 text-cocoa/80">
+              {[['Listen', '#listen'], ['Credits', '#credits'], ['The band', '#artist'], ['Stream', '#links']].map(([n, h]) => <li><a href={h} class="inline-flex items-center min-h-11 hover:text-rust">{n}</a></li>)}
+            </ul>
+          </nav>
+          <div>
+            <p class={`${kicker} text-rust`}>Stream &amp; follow</p>
+            <ul class="mt-3 text-cocoa/80">
+              {links.map((l) => <li><a href={l.href} target="_blank" rel="noopener" class="inline-flex items-center min-h-11 hover:text-rust">{l.name} <span aria-hidden="true">↗</span></a></li>)}
+            </ul>
+          </div>
+        </div>
+        <div class="mt-14 py-6 border-t border-dashed border-cocoa/20 flex flex-wrap justify-between gap-3 text-xs text-cocoa/60">
+          <p>© 2027 {release.artist}</p>
+          <p>A concept release. The artist, music and credits are fictional.</p>
+        </div>
+      </div>
+    </footer>
+
+    <div class="md:hidden fixed inset-x-0 bottom-0 z-30 bg-mustard/95 backdrop-blur border-t border-cocoa/20 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
+      <a href="#listen" class="flex items-center justify-center gap-2 min-h-12 rounded-full bg-rust text-cream font-bold">Hear a preview</a>
+    </div>
+
+    <div id="toast" role="status" class="fixed z-50 left-1/2 -translate-x-1/2 bottom-24 md:bottom-8 rounded-full bg-cocoa text-cream px-5 py-3 text-sm opacity-0 transition-opacity pointer-events-none"></div>
+
+    <script>
+      import { gsap } from 'gsap';
+      import { ScrollTrigger } from 'gsap/ScrollTrigger';
+      import { SplitText } from 'gsap/SplitText';
+      import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
+      import { MorphSVGPlugin } from 'gsap/MorphSVGPlugin';
+      import { Physics2DPlugin } from 'gsap/Physics2DPlugin';
+      gsap.registerPlugin(ScrollTrigger, SplitText, DrawSVGPlugin, MorphSVGPlugin, Physics2DPlugin);
+
+      const $ = (id: string) => document.getElementById(id)!;
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const html = document.documentElement;
+
+      const toastEl = $('toast');
+      let toastTimer = 0;
+      function toast(msg: string) {
+        toastEl.textContent = msg;
+        toastEl.style.opacity = '1';
+        clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => (toastEl.style.opacity = '0'), 2200);
+      }
+
+      // 5. Cover with sliding tape: pull the cassette up out of its case.
+      const tape = $('tape');
+      const slideTape = (y: string, d = 0.9) => gsap.to('.tape', { yPercent: 0, y: 0, top: y, duration: reduce ? 0 : d, ease: 'power3.out' });
+      function revealHero() { slideTape('-24%', 1.1); }
+      tape.addEventListener('click', () => {
+        const on = tape.classList.toggle('playing');
+        tape.setAttribute('aria-pressed', String(on));
+        $('tape-hint').textContent = on ? 'Playing… tap to pause' : 'Tap the cover to press play';
+        slideTape(on ? '-34%' : '-24%', 0.6);
+      });
+
+      // 1. Tape-loading intro, once per visit.
+      if (html.classList.contains('intro')) {
+        const count = { v: 0 };
+        const done = () => {
+          tl.kill();
+          gsap.to('#intro', { autoAlpha: 0, duration: 0.45, onComplete: () => { html.classList.remove('intro'); revealHero(); } });
+          try { sessionStorage.setItem('hh-intro', '1'); } catch {}
+        };
+        const tl = gsap.timeline({ onComplete: done })
+          .to('.intro-reel', { rotation: 900, duration: 1.6, ease: 'power2.in' }, 0)
+          .to(count, { v: 100, duration: 1.6, ease: 'power1.inOut', onUpdate: () => { document.querySelector('.intro-count')!.textContent = String(Math.round(count.v)); } }, 0)
+          .to('.intro-tape', { scale: 7, opacity: 0, duration: 0.6, ease: 'power3.in' });
+        $('intro').addEventListener('click', done, { once: true });
+      } else {
+        revealHero();
+      }
+
+      // Countdown that becomes "Out now".
+      const out = new Date($('countdown').dataset.date!).getTime();
+      const cells = Object.fromEntries([...document.querySelectorAll<HTMLElement>('[data-unit]')].map((el) => [el.dataset.unit, el]));
+      const pad = (n: number) => String(n).padStart(2, '0');
+      function tick() {
+        const s = Math.max(0, Math.floor((out - Date.now()) / 1000));
+        if (s === 0) {
+          $('countdown').hidden = true;
+          $('countdown-label').hidden = true;
+          $('out-now').hidden = false;
+          return clearInterval(timer);
+        }
+        cells.days.textContent = String(Math.floor(s / 86400));
+        cells.hours.textContent = pad(Math.floor(s / 3600) % 24);
+        cells.mins.textContent = pad(Math.floor(s / 60) % 60);
+        cells.secs.textContent = pad(s % 60);
+      }
+      const timer = setInterval(tick, 1000);
+      tick();
+
+      // 7. Waveform preview. Plays the real clip when data-src is set, otherwise a silent 30-second demo.
+      {
+        const wave = $('wave');
+        const bars = [...wave.children] as HTMLElement[];
+        const lyrics = [...document.querySelectorAll<HTMLElement>('.lyric')];
+        const src = $('wave-player').dataset.src;
+        const audio = src ? new Audio(src) : null;
+        const sim = { t: 0, playing: false };
+        const dur = () => (audio && isFinite(audio.duration) ? audio.duration : 30);
+        const now = () => (audio ? audio.currentTime : sim.t);
+        const playing = () => (audio ? !audio.paused : sim.playing);
+        let last = 0;
+        function render() {
+          const p = (now() / dur()) * bars.length;
+          bars.forEach((b, i) => {
+            b.style.background = i < p ? '#e9b33b' : 'rgba(243,230,204,.3)';
+            b.style.transform = reduce ? '' : `scaleY(${1 + Math.max(0, 0.4 - Math.abs(i - p) * 0.09)})`;
+          });
+          const t = Math.floor(now());
+          $('wave-time').textContent = `0:${pad(t)}`;
+          wave.setAttribute('aria-valuenow', String(t));
+          wave.setAttribute('aria-valuetext', `${t} seconds`);
+          // I. Lyrics synced to the preview: current line bright, sung lines dimmer.
+          const cur = now() > 0.05 ? lyrics.findLastIndex((l) => now() >= +l.dataset.t!) : -1;
+          lyrics.forEach((l, i) => (l.style.color = i === cur ? '#f3e6cc' : i < cur ? 'rgba(243,230,204,.55)' : ''));
+        }
+        function setIcon() { gsap.to('#wave-icon', { morphSVG: playing() ? 'M4 2h3v12H4zM9 2h3v12H9z' : 'M4 2l10 6-10 6z', duration: reduce ? 0 : 0.4, ease: 'power3.inOut' }); $('wave-play').setAttribute('aria-label', playing() ? 'Pause the preview' : 'Play the preview'); }
+        function loop(time: number) {
+          if (!audio && sim.playing) {
+            sim.t += (time - last) / 1000;
+            if (sim.t >= 30) { sim.t = 30; sim.playing = false; setIcon(); }
+          }
+          last = time;
+          render();
+          if (playing()) requestAnimationFrame(loop);
+        }
+        function toggle() {
+          if (audio) audio.paused ? audio.play() : audio.pause();
+          else { if (sim.t >= 30) sim.t = 0; sim.playing = !sim.playing; }
+          setIcon();
+          if (playing()) { last = performance.now(); requestAnimationFrame(loop); }
+        }
+        function seekTo(frac: number) {
+          const t = Math.min(1, Math.max(0, frac)) * dur();
+          audio ? (audio.currentTime = t) : (sim.t = t);
+          render();
+        }
+        audio?.addEventListener('ended', setIcon);
+        $('wave-play').addEventListener('click', toggle);
+        wave.addEventListener('pointerdown', (e) => {
+          const r = wave.getBoundingClientRect();
+          const move = (ev: PointerEvent) => seekTo((ev.clientX - r.left) / r.width);
+          move(e);
+          wave.setPointerCapture(e.pointerId);
+          wave.addEventListener('pointermove', move);
+          wave.addEventListener('pointerup', () => wave.removeEventListener('pointermove', move), { once: true });
+        });
+        wave.addEventListener('keydown', (e) => {
+          const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+          if (step) { e.preventDefault(); seekTo(now() / dur() + step * 0.05); }
+          if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggle(); }
+        });
+        render();
+      }
+
+      // Visualiser: YouTube loads only when tapped.
+      $('play-video').addEventListener('click', () => {
+        const player = $('player');
+        const id = player.dataset.yt;
+        if (!id) return toast(`The visualiser premieres on release day`);
+        const f = document.createElement('iframe');
+        f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1`;
+        f.title = 'Hiss & Honey visualiser';
+        f.allow = 'autoplay; encrypted-media; picture-in-picture';
+        f.allowFullscreen = true;
+        f.className = 'absolute inset-0 size-full';
+        player.replaceChildren(f);
+      });
+
+      // Share: native sheet on phones, copy link on desktop.
+      const share = async () => {
+        try {
+          if (navigator.share) return await navigator.share({ title: document.title, url: location.href });
+          await navigator.clipboard.writeText(location.href);
+          toast('Link copied. Go make someone’s day.');
+        } catch (e) {
+          if ((e as Error).name !== 'AbortError') toast('Couldn’t share. Copy the link from the address bar.');
+        }
+      };
+      $('share').addEventListener('click', share);
+      $('share-2').addEventListener('click', share);
+
+      if (!reduce) {
+        // 10. Scroll-stack credits: earlier cards shrink and dim as the next one lands.
+        const cards = [...document.querySelectorAll<HTMLElement>('.stack-card')];
+        cards.slice(0, -1).forEach((c, i) =>
+          gsap.to(c, { scale: 0.93, ease: 'none', scrollTrigger: { trigger: cards[i + 1], start: 'top bottom', end: `top ${120 + i * 16}px`, scrub: true } }));
+      }
+
+      if (!reduce) {
+        // C. Masked line reveal on section headings. Split after fonts load so lines break correctly.
+        document.fonts.ready.then(() => {
+          document.querySelectorAll<HTMLElement>('.mask-title').forEach((h) => {
+            SplitText.create(h, {
+              type: 'lines', mask: 'lines', autoSplit: true,
+              onSplit: (self) => gsap.from(self.lines, { yPercent: 110, duration: 0.9, stagger: 0.12, ease: 'power4.out', scrollTrigger: { trigger: h, start: 'top 85%', once: true } }),
+            });
+          });
+          ScrollTrigger.refresh();
+        });
+
+        // H. Tape-window wipe: dark sections open from a rounded window to full width.
+        const side = matchMedia('(min-width: 768px)').matches ? 22 : 6;
+        document.querySelectorAll<HTMLElement>('.wipe').forEach((sec) =>
+          gsap.fromTo(sec, { clipPath: `inset(0% ${side}% 0% ${side}% round 240px)` }, { clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'none', scrollTrigger: { trigger: sec, start: 'top bottom', end: 'top 20%', scrub: true } }));
+      }
+
+      if (!reduce) {
+        // Words on the tape ribbon: text slides along the path with scroll.
+        gsap.fromTo('.ribbon-text', { attr: { startOffset: '0%' } }, { attr: { startOffset: '-50%' }, ease: 'none', scrollTrigger: { trigger: '.ribbon-wrap', start: 'top bottom', end: 'bottom top', scrub: true } });
+        // Hand-drawn sign-off.
+        gsap.fromTo('.ink', { drawSVG: '0%' }, { drawSVG: '100%', duration: 1.1, stagger: 0.5, ease: 'power2.inOut', scrollTrigger: { trigger: '#sign', start: 'top 70%', once: true } });
+      }
+
+      // Hold to rewind: the page scrolls up faster the longer you hold. A tap or keypress just goes to the top.
+      {
+        const btn = $('rewind');
+        const spin = gsap.to('.rw-reel', { rotation: -360, duration: 1, repeat: -1, ease: 'none', paused: true });
+        let raf = 0, speed = 0, held = 0; // detail is 0 for keyboard clicks
+        const stop = () => { cancelAnimationFrame(raf); raf = 0; spin.pause(); };
+        const step = () => {
+          speed = Math.min(speed + 0.8, 80);
+          scrollTo({ top: scrollY - speed, behavior: 'instant' });
+          spin.timeScale(1 + speed / 6);
+          raf = scrollY > 0 ? requestAnimationFrame(step) : (stop(), 0);
+        };
+        btn.addEventListener('pointerdown', (e) => { e.preventDefault(); btn.setPointerCapture(e.pointerId); held = performance.now(); speed = 4; if (!reduce) spin.play(); raf = requestAnimationFrame(step); });
+        ['pointerup', 'pointercancel'].forEach((ev) => btn.addEventListener(ev, stop));
+        btn.addEventListener('click', (e) => { if (e.detail && performance.now() - held > 300) return; stop(); scrollTo({ top: 0, behavior: reduce ? 'instant' : 'smooth' }); });
+      }
+
+      if (!reduce) {
+        // VU wall: bars idle in a slow wave and surge under the pointer; runs only while the section is on screen.
+        const wall = document.querySelector<HTMLElement>('.vu-wall')!;
+        const bars = [...wall.querySelectorAll('.vu')].map((b) => gsap.quickTo(b, 'scaleY', { duration: 0.2 }));
+        let px = -1;
+        wall.addEventListener('pointermove', (e) => { const r = wall.getBoundingClientRect(); px = (e.clientX - r.left) / r.width; });
+        wall.addEventListener('pointerleave', () => (px = -1));
+        const draw = (time: number) => bars.forEach((b, i) => {
+          const idle = 0.15 + 0.12 * (Math.sin(time * 3 + i * 0.7) + 1);
+          const surge = px < 0 ? 0 : Math.max(0, 0.85 - Math.abs(i / bars.length - px) * 6);
+          b(Math.min(1, idle + surge));
+        });
+        ScrollTrigger.create({ trigger: wall, onToggle: (self) => (self.isActive ? gsap.ticker.add(draw) : gsap.ticker.remove(draw)) });
+      }
+
+      // Pre-save: the dot grows into a heart on hover; a tap bursts hearts and tape scraps.
+      const DOT = 'M16 12 C 18 12, 20 14, 20 16 C 20 18, 18 20, 16 20 C 14 20, 12 18, 12 16 C 12 14, 14 12, 16 12 Z';
+      const HEART = 'M16 28 C 6 20, 2 14, 5 8 C 8 3, 14 4, 16 9 C 18 4, 24 3, 27 8 C 30 14, 26 20, 16 28 Z';
+      function burst(el: HTMLElement) {
+        const r = el.getBoundingClientRect();
+        for (let i = 0; i < 22; i++) {
+          const p = document.createElement('span');
+          const heart = i % 3 !== 0;
+          p.textContent = heart ? '♥' : '';
+          p.className = `fixed z-50 pointer-events-none ${heart ? 'text-xl' : 'w-4 h-1.5 rounded-sm bg-cocoa'}`;
+          p.style.cssText += `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;color:${['#d6471b', '#e9b33b', '#3a2312'][i % 3]}`;
+          document.body.append(p);
+          gsap.fromTo(p, { xPercent: -50, yPercent: -50, rotation: gsap.utils.random(-40, 40) },
+            { physics2D: { velocity: gsap.utils.random(260, 520), angle: gsap.utils.random(-150, -30), gravity: 900 }, rotation: '+=' + gsap.utils.random(-360, 360), opacity: 0, duration: 1.4, ease: 'power1.in', onComplete: () => p.remove() });
+        }
+      }
+      document.querySelectorAll<HTMLElement>('.presave').forEach((a) => {
+        const icons = a.querySelectorAll('.pre-heart');
+        const to = (d: string) => gsap.to(icons, { morphSVG: d, duration: reduce ? 0 : 0.5, ease: 'back.out(2)' });
+        ['pointerenter', 'focus'].forEach((ev) => a.addEventListener(ev, () => to(HEART)));
+        ['pointerleave', 'blur'].forEach((ev) => a.addEventListener(ev, () => to(DOT)));
+        a.addEventListener('click', () => !reduce && burst(a));
+      });
+
+      // Date badge on the cover: steady spin, boosted by scroll speed.
+      if (!reduce) {
+        const spin = gsap.to('.badge', { rotation: 360, duration: 14, repeat: -1, ease: 'none' });
+        ScrollTrigger.create({ onUpdate: (s) => { spin.timeScale(1 + Math.min(Math.abs(s.getVelocity()) / 150, 10)); gsap.to(spin, { timeScale: 1, duration: 1, overwrite: true }); } });
+      }
+
+      // Cassette case: turns over to show the facts on the back.
+      {
+        let back = false;
+        const flip = () => {
+          back = !back;
+          $('case-flip').setAttribute('aria-pressed', String(back));
+          gsap.to('#case', { rotationY: back ? 180 : 0, duration: reduce ? 0 : 0.9, ease: 'power3.inOut' });
+        };
+        $('case').addEventListener('click', flip);
+        $('case-flip').addEventListener('click', flip);
+      }
+
+      // F. Rolling button labels (hover and keyboard focus).
+      document.querySelectorAll<HTMLElement>('.roll').forEach((b) => {
+        const parts = b.querySelectorAll('.roll-a, .roll-b');
+        const up = () => !reduce && gsap.to(parts, { yPercent: -100, duration: 0.4, ease: 'power3.out' });
+        const down = () => gsap.to(parts, { yPercent: 0, duration: 0.4, ease: 'power3.out' });
+        b.addEventListener('pointerenter', up);
+        b.addEventListener('pointerleave', down);
+        b.addEventListener('focus', up);
+        b.addEventListener('blur', down);
+      });
+
+    </script>
+  </body>
+</html>

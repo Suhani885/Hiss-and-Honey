@@ -1,0 +1,8 @@
+---
+// Rolling label: the copy below slides up to replace the label on hover (animated in index.astro).
+const html = await Astro.slots.render('default');
+---
+<span class="relative block w-full overflow-hidden">
+  <span class="roll-a flex items-center justify-between gap-2" set:html={html} />
+  <span class="roll-b absolute inset-x-0 top-full flex items-center justify-between gap-2" aria-hidden="true" set:html={html} />
+</span>
